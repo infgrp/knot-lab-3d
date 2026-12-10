@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>매듭 실험실</title>
+<meta name="description" content="끈의 양 끝을 이어 붙인 고리, 매듭을 돌려 보며 구별합니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root { --bg: #0b0c13; --ink: #eef0f8; --dim: #a9aec6; --gold: #ffd98a; --line: rgba(255,255,255,.14); --card: rgba(16,18,30,.8); }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); font-family: "Noto Sans KR", system-ui, sans-serif; overflow: hidden; }
+canvas#c { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); box-shadow: 0 10px 34px rgba(0,0,0,.4); }
+#head { position: fixed; left: 14px; top: 14px; padding: 12px 16px; max-width: min(360px, 62vw); pointer-events: none; }
+#head h1 { margin: 0; font: 700 22px "Gowun Batang", serif; color: var(--gold); }
+#head p { margin: 4px 0 0; font-size: 12.5px; color: var(--dim); line-height: 1.5; }
+#panel { position: fixed; right: 14px; top: 14px; width: 292px; max-height: calc(100% - 28px); overflow: auto; padding: 14px 16px 16px; }
+#panel h2 { margin: 14px 0 8px; font-size: 12px; font-weight: 700; color: var(--gold); letter-spacing: .04em; }
+#panel h2:first-child { margin-top: 0; }
+.row { margin: 9px 0; font-size: 13px; }
+.row label { display: flex; justify-content: space-between; gap: 8px; color: var(--dim); margin-bottom: 4px; }
+.row label b { color: var(--ink); font-weight: 700; font-variant-numeric: tabular-nums; }
+input[type=range] { width: 100%; accent-color: var(--gold); margin: 0; }
+select { width: 100%; padding: 8px 10px; border-radius: 10px; background: #171a2a; color: var(--ink); border: 1px solid var(--line); font: inherit; }
+.btns { display: flex; flex-wrap: wrap; gap: 7px; margin: 9px 0; }
+button.b { flex: 1 1 auto; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--line); background: #1b1e30; color: var(--ink); font: 500 13px "Noto Sans KR", sans-serif; cursor: pointer; }
+button.b:hover { background: #262a42; }
+button.b.pri { background: var(--gold); color: #17140a; border-color: transparent; font-weight: 700; }
+button.b.on { outline: 2px solid var(--gold); }
+.stat { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; padding: 5px 0; border-bottom: 1px dashed rgba(255,255,255,.09); color: var(--dim); }
+.stat b { color: var(--ink); font-variant-numeric: tabular-nums; text-align: right; }
+.note { font-size: 12.5px; color: var(--dim); line-height: 1.65; margin: 8px 0 0; }
+.note b { color: var(--gold); font-weight: 700; }
+#info { position: fixed; left: 14px; bottom: 14px; width: min(430px, calc(100% - 28px)); padding: 12px 16px; font-size: 13.5px; line-height: 1.7; color: #d5d9ea; }
+#info h3 { margin: 0 0 4px; font: 700 15px "Gowun Batang", serif; color: var(--gold); cursor: pointer; display: flex; justify-content: space-between; }
+#info.min > div { display: none; }
+#info b { color: var(--gold); }
+#panelBtn { display: none; }
+canvas.chart { width: 100%; height: 90px; background: #10121e; border-radius: 10px; border: 1px solid var(--line); display: block; margin-top: 8px; }
+@media (max-width: 760px) {
+  #panel { left: 8px; right: 8px; top: auto; bottom: 8px; width: auto; max-height: 44vh; }
+  #panel.min { max-height: 46px; overflow: hidden; }
+  #panelBtn { display: block; position: sticky; top: -14px; margin: -14px -16px 8px; padding: 12px 16px; width: calc(100% + 32px); background: #14172a; border: 0; border-bottom: 1px solid var(--line); color: var(--gold); font: 700 13px "Noto Sans KR"; text-align: left; z-index: 2; }
+  #head p { display: none; }
+  #info { top: 66px; bottom: auto; left: 8px; width: calc(100% - 16px); font-size: 12.5px; }
+  #head { left: 8px; top: 8px; }
+}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="head" class="card"><h1>매듭 실험실</h1><p>끈의 양 끝을 이어 붙인 고리, 매듭을 돌려 보며 구별합니다.</p></div>
+<div id="panel" class="card"><button id="panelBtn">⚙ 조절판 접기 · 펴기</button></div>
+<div id="info" class="card"><h3><span>ⓘ 같은 매듭일까, 다른 매듭일까</span><span>▾</span></h3><div>수학의 <b>매듭</b>은 끈의 양 끝을 이어 붙여 닫은 고리입니다. 끊지 않고 움직여 서로 같은 모양으로 만들 수 있으면 같은 매듭으로 봅니다. 그림자에 생기는 교차점을 가장 적게 만들었을 때의 수가 <b>교차점 수</b>이고, 3개짜리는 세잎매듭, 4개짜리는 8자 매듭 하나뿐입니다. 두 매듭이 다르다는 것은 움직여도 변하지 않는 성질(불변량)로 보입니다. <b>세 색 칠하기</b>가 가장 쉬운 불변량입니다. 매듭 이론은 DNA 가 꼬이고 풀리는 방식을 연구하는 데도 쓰입니다.</div></div>
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }</script>
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+
+// ───────── 공용 틀: 장면 · 조명 · 조절판 ─────────
+const canvas = document.getElementById("c");
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15;
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x0b0c13);
+const camera = new THREE.PerspectiveCamera(46, innerWidth / innerHeight, 0.05, 400);
+const controls = new OrbitControls(camera, canvas); controls.enableDamping = true; controls.dampingFactor = 0.08;
+scene.add(new THREE.HemisphereLight(0xfff1dc, 0x2b2a33, 1.15));
+const sun = new THREE.DirectionalLight(0xffffff, 1.9); sun.position.set(6, 12, 9); sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -16, right: 16, top: 16, bottom: -16, near: 1, far: 50 }); sun.shadow.bias = -0.0004;
+scene.add(sun); scene.add(sun.target);
+const fill = new THREE.PointLight(0xffc98a, 30, 60, 1.6); fill.position.set(-8, 6, -6); scene.add(fill);
+addEventListener("resize", () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); refit(); });
+// 세로로 좁은 화면에서는 가로가 잘리지 않게 카메라를 그만큼 뒤로 뺀다
+let fitK = 1;
+function refit(fresh) {
+  if (fresh) fitK = 1;
+  const k = Math.max(1, Math.min(2.3, 0.95 / camera.aspect)), d = camera.position.clone().sub(controls.target).multiplyScalar(k / fitK);
+  camera.position.copy(controls.target).add(d); fitK = k;
+}
+
+const GOLD = 0xffd98a, SKY = 0x8fd0ff, PINK = 0xff8fb8, MINT = 0x8be8b0, LILAC = 0xc9b0ff, SLATE = 0x30323f;
+const std = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.45, metalness: 0.15, ...o });
+function addFloor(y = 0, size = 60) {
+  const f = new THREE.Mesh(new THREE.PlaneGeometry(size, size), std(0x15161d, { roughness: 0.9 }));
+  f.rotation.x = -Math.PI / 2; f.position.y = y; f.receiveShadow = true; scene.add(f);
+  const g = new THREE.GridHelper(size, size, 0x5a4c36, 0x24252f); g.position.y = y + 0.002; scene.add(g);
+  return f;
+}
+function textSprite(text, color = "#eef0f8", h = 0.5) {
+  const cv = document.createElement("canvas"), g = cv.getContext("2d"), F = '700 64px "Noto Sans KR", sans-serif';
+  g.font = F; cv.width = Math.ceil(g.measureText(text).width) + 24; cv.height = 84;
+  g.font = F; g.fillStyle = color; g.textBaseline = "middle"; g.textAlign = "center"; g.fillText(text, cv.width / 2, 44);
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace;
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false }));
+  s.scale.set(h * cv.width / cv.height, h, 1); return s;
+}
+function clearGroup(g) { for (const o of [...g.children]) { g.remove(o); o.traverse?.((m) => { m.geometry?.dispose(); if (m.material) (Array.isArray(m.material) ? m.material : [m.material]).forEach((x) => { x.map?.dispose(); x.dispose(); }); }); } }
+
+const panel = document.getElementById("panel");
+const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+let btnRow = null;
+const ui = {
+  head(t) { btnRow = null; panel.appendChild(el("h2", "", t)); },
+  slider(label, min, max, step, val, fmt, fn) {
+    btnRow = null; const r = el("div", "row"), lb = el("label", "", `<span>${label}</span><b></b>`), inp = el("input");
+    Object.assign(inp, { type: "range", min, max, step, value: val }); r.append(lb, inp); panel.appendChild(r);
+    const show = () => { lb.lastChild.textContent = fmt(+inp.value); };
+    inp.addEventListener("input", () => { show(); fn(+inp.value); }); show();
+    return { get: () => +inp.value, set(v, fire = false) { inp.value = v; show(); if (fire) fn(+inp.value); }, row: r };
+  },
+  select(label, opts, val, fn) {
+    btnRow = null; const r = el("div", "row"), s = el("select");
+    r.appendChild(el("label", "", `<span>${label}</span>`));
+    for (const [v, t] of opts) { const o = el("option", "", t); o.value = v; s.appendChild(o); }
+    s.value = val; s.addEventListener("change", () => fn(s.value)); r.appendChild(s); panel.appendChild(r);
+    return { get: () => s.value, set(v) { s.value = v; } };
+  },
+  button(label, fn, pri = false) {
+    if (!btnRow) { btnRow = el("div", "btns"); panel.appendChild(btnRow); }
+    const b = el("button", "b" + (pri ? " pri" : ""), label); b.addEventListener("click", () => fn(b)); btnRow.appendChild(b); return b;
+  },
+  toggle(label, val, fn) { const b = ui.button(label, () => { val = !val; b.classList.toggle("on", val); fn(val); }); b.classList.toggle("on", val); return { get: () => val, set(v) { val = v; b.classList.toggle("on", v); } }; },
+  stat(label) { btnRow = null; const s = el("div", "stat", `<span>${label}</span><b>–</b>`); panel.appendChild(s); return (t) => { s.lastChild.textContent = t; }; },
+  note(html) { btnRow = null; const n = el("p", "note", html); panel.appendChild(n); return n; },
+  chart() { btnRow = null; const c = el("canvas", "chart"); c.width = 520; c.height = 180; panel.appendChild(c); return c; },
+};
+// 좁은 화면에서 조절판을 펴면 그 높이만큼 장면을 위로 올려 가려지지 않게 한다
+function viewShift() {
+  const open = innerWidth < 760 && !panel.classList.contains("min");
+  if (open) camera.setViewOffset(innerWidth, innerHeight, 0, Math.round(panel.offsetHeight * 0.42), innerWidth, innerHeight); else camera.clearViewOffset();
+}
+document.getElementById("panelBtn").onclick = () => { panel.classList.toggle("min"); viewShift(); };
+addEventListener("resize", viewShift);
+const infoEl = document.getElementById("info"); infoEl.querySelector("h3").onclick = () => infoEl.classList.toggle("min");
+if (innerWidth < 760) { infoEl.classList.add("min"); panel.classList.add("min"); }
+const frames = []; const onFrame = (f) => frames.push(f);
+const clock = new THREE.Clock();
+function loop() {
+  const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
+  for (const f of frames) f(dt, t);
+  controls.update(); renderer.render(scene, camera); requestAnimationFrame(loop);
+}
+
+// ───────── 체험관 ─────────
+camera.position.set(0, 3.2, 9.5); controls.target.set(0, 0, 0);
+addFloor(-3.4, 50);
+const TAU = Math.PI * 2, gcd = (a, b) => (b ? gcd(b, a % b) : a);
+class Fn extends THREE.Curve { constructor(f) { super(); this.f = f; } getPoint(t, o = new THREE.Vector3()) { const p = this.f(t * TAU); return o.set(p[0], p[1], p[2]); } }
+const torus = (p, q, k = 0, g = 1, r = 0.95) => (t) => { const u = t / g, c = 2 + r * Math.cos(q * u + (TAU * k) / g); return [c * Math.cos(p * u), r * Math.sin(q * u + (TAU * k) / g), c * Math.sin(p * u)]; };
+let P = 2, Q = 3, loose = 1;
+const KNOTS = {
+  unknot: { n: "풀린 매듭 (원)", sym: "0₁", cr: 0, tri: "–", curves: () => [(t) => [2.2 * Math.cos(t), 0, 2.2 * Math.sin(t)]], d: "매듭 이론에서는 끈의 양 끝을 이어 붙인 고리를 매듭이라고 합니다. 꼬임이 전혀 없는 원이 가장 단순한 매듭입니다." },
+  fake: { n: "가짜 매듭 (풀림)", sym: "0₁", cr: 0, tri: "–", curves: () => [torus(1, 5, 0, 1, 0.95 * loose)], d: "복잡해 보여도 끊지 않고 원으로 펼 수 있으면 풀린 매듭입니다. 아래 막대로 직접 펴 보세요. 두 매듭이 같은지 가려내는 일이 매듭 이론의 중심 문제입니다." },
+  trefoil: { n: "세잎매듭", sym: "3₁", cr: 3, tri: "가능", curves: () => [torus(2, 3)], d: "풀리지 않는 가장 단순한 매듭입니다. 교차점이 3개이고, 거울에 비친 모습과는 서로 다른 매듭입니다. 세 가지 색으로 규칙에 맞게 칠할 수 있다는 것이 원과 다르다는 증거가 됩니다." },
+  eight: { n: "8자 매듭", sym: "4₁", cr: 4, tri: "불가능", curves: () => [(t) => { const c = 2 + Math.cos(2 * t); return [c * Math.cos(3 * t) * 0.85, Math.sin(4 * t) * 0.95, c * Math.sin(3 * t) * 0.85]; }], d: "교차점이 4개인 단 하나의 매듭입니다. 세잎매듭과 달리 거울에 비친 모습과 같은 매듭입니다. 세 색 칠하기는 되지 않아 다른 방법으로 풀리지 않음을 보입니다." },
+  cinq: { n: "오엽매듭", sym: "5₁", cr: 5, tri: "불가능", curves: () => [torus(2, 5)], d: "도넛 표면을 긴 쪽으로 2바퀴, 짧은 쪽으로 5바퀴 감은 토러스 매듭입니다." },
+  tk: { n: "토러스 매듭 (p, q) 직접 만들기", sym: "T(p, q)", cr: null, tri: "–", curves: () => { const g = gcd(P, Q); return Array.from({ length: g }, (_, k) => torus(P, Q, k, g)); }, d: "도넛을 긴 쪽으로 p 바퀴, 짧은 쪽으로 q 바퀴 감습니다. p 와 q 가 서로소이면 매듭 하나가 되고, 아니면 최대공약수만큼의 고리가 서로 걸립니다. 교차점 수는 p(q−1) 과 q(p−1) 중 작은 쪽입니다." },
+  hopf: { n: "호프 고리", sym: "2²₁", cr: 2, tri: "–", curves: () => [(t) => [1.5 * Math.cos(t) - 0.75, 0, 1.5 * Math.sin(t)], (t) => [1.5 * Math.cos(t) + 0.75, 1.5 * Math.sin(t), 0]], d: "고리 두 개가 한 번 걸린 가장 단순한 고리(링크)입니다. 호프 올뭉치의 어느 두 원도 이렇게 걸려 있습니다." },
+  borro: { n: "보로메오 고리", sym: "6³₂", cr: 6, tri: "–", curves: () => [(t) => [2.3 * Math.cos(t), 1.25 * Math.sin(t), 0], (t) => [0, 2.3 * Math.cos(t), 1.25 * Math.sin(t)], (t) => [1.25 * Math.sin(t), 0, 2.3 * Math.cos(t)]], d: "세 고리 중 어느 둘도 서로 걸려 있지 않은데, 셋은 떨어지지 않습니다. 하나를 끊으면 나머지 둘도 풀려납니다." },
+};
+const COLS = [0xffd98a, 0x8fd0ff, 0xff8fb8, 0x8be8b0, 0xc9b0ff, 0xff9f6b, 0xffffff];
+const grp = new THREE.Group(); scene.add(grp);
+let key = "trefoil", fns = [], spin = true, thick = 0.2;
+const bead = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 16), new THREE.MeshBasicMaterial({ color: 0xffffff })); scene.add(bead);
+function build() {
+  clearGroup(grp); const k = KNOTS[key]; fns = k.curves();
+  fns.forEach((f, i) => {
+    const m = new THREE.Mesh(new THREE.TubeGeometry(new Fn(f), 420, thick, 14, true), std(COLS[i % COLS.length], { roughness: 0.28, metalness: 0.35 }));
+    m.castShadow = true; grp.add(m);
+  });
+  const g = gcd(P, Q);
+  sName(k.n); sSym(key === "tk" ? `T(${P}, ${Q})` : k.sym);
+  sCr(key === "tk" ? String(Math.min(P * (Q - 1), Q * (P - 1))) : String(k.cr));
+  sComp(fns.length === 1 ? "1개 (매듭)" : fns.length + "개 (고리)"); sTri(k.tri);
+  note.innerHTML = k.d;
+  pS.row.style.display = qS.row.style.display = key === "tk" ? "" : "none"; lS.row.style.display = key === "fake" ? "" : "none";
+}
+ui.head("매듭 고르기");
+ui.select("매듭", Object.entries(KNOTS).map(([k, v]) => [k, v.n]), key, (v) => { key = v; build(); });
+const pS = ui.slider("긴 쪽으로 p 바퀴", 1, 7, 1, P, (v) => v + "바퀴", (v) => { P = v; build(); });
+const qS = ui.slider("짧은 쪽으로 q 바퀴", 1, 9, 1, Q, (v) => v + "바퀴", (v) => { Q = v; build(); });
+const lS = ui.slider("펴기", 0, 1, 0.01, 1, (v) => Math.round((1 - v) * 100) + "% 폄", (v) => { loose = v; build(); });
+ui.slider("끈 굵기", 0.06, 0.4, 0.01, thick, (v) => v.toFixed(2), (v) => { thick = v; build(); });
+ui.toggle("천천히 돌리기", true, (v) => { spin = v; });
+ui.head("지금 매듭");
+const sName = ui.stat("이름"), sSym = ui.stat("기호"), sCr = ui.stat("교차점 수"), sComp = ui.stat("끈의 수"), sTri = ui.stat("세 색 칠하기");
+const note = ui.note("");
+ui.note("<b>흰 구슬</b>이 끈을 따라 한 바퀴 돕니다. 끈이 하나인지 여럿인지 구슬을 따라가며 확인해 보세요.");
+build();
+canvas.addEventListener("pointerdown", () => { spin = false; });
+onFrame((dt, t) => {
+  if (spin) grp.rotation.y += dt * 0.25;
+  if (fns.length) { const i = Math.floor(t / 9) % fns.length, p = fns[i](((t % 9) / 9) * TAU); bead.position.set(p[0], p[1], p[2]).applyAxisAngle(new THREE.Vector3(0, 1, 0), grp.rotation.y); bead.scale.setScalar(thick * 1.45); }
+});
+
+refit();
+loop();
+</script>
+<script id="gallery-back">(function(){try{
+var emb=window.top!==window,K="fromMathCenter",q=new URLSearchParams(location.search),r=document.referrer||"";
+if(!emb&&(q.has("from")||/math-3d-center/.test(r))){try{sessionStorage.setItem(K,"1")}catch(e){}}
+var on=emb;if(!emb){try{on=sessionStorage.getItem(K)==="1"}catch(e){on=q.has("from")||/math-3d-center/.test(r)}}
+if(!on)return;
+var s=location.pathname.split("/").filter(Boolean)[0]||location.hostname.split(".")[0],a;
+function fs(){return document.fullscreenElement||document.webkitFullscreenElement||null}
+function place(){if(!a)return;var f=fs(),host=(f&&f.appendChild&&!/^(CANVAS|VIDEO|IMG)$/.test(f.tagName))?f:document.body;
+if(a.parentNode!==host)host.appendChild(a);a.style.display=(emb&&!f)?"none":"";}
+function add(){if(document.getElementById("galleryBackBtn"))return;a=document.createElement("a");a.id="galleryBackBtn";
+a.href="https://infgrp.github.io/math-3d-center/#"+s;a.textContent="← 복도로 나가기";
+a.style.cssText="position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:2147483647;padding:9px 18px;border-radius:999px;font:700 14px 'Noto Sans KR',system-ui,sans-serif;color:#0a0d1c;background:#ffb35c;text-decoration:none;box-shadow:0 6px 22px rgba(0,0,0,.5);opacity:.92";
+a.draggable=false;a.title="끌어서 옮길 수 있어요";a.style.touchAction="none";a.style.userSelect="none";a.style.webkitUserSelect="none";a.style.cursor="pointer";
+var P=null,st=null,mv=false,PK="mc.backPos";try{P=JSON.parse(localStorage.getItem(PK))}catch(e){}
+function put(){if(!P||typeof P.x!=="number")return;var w=a.offsetWidth||170,h=a.offsetHeight||38,W=innerWidth,H=innerHeight;
+a.style.left=Math.min(Math.max(P.x*W,w/2+6),Math.max(w/2+6,W-w/2-6))+"px";a.style.top=Math.min(Math.max(P.y*H,h/2+6),Math.max(h/2+6,H-h/2-6))+"px";a.style.transform="translate(-50%,-50%)";}
+a.addEventListener("pointerdown",function(e){if(e.button)return;var r=a.getBoundingClientRect();st={x:e.clientX,y:e.clientY,cx:r.left+r.width/2,cy:r.top+r.height/2,id:e.pointerId};mv=false});
+a.addEventListener("pointermove",function(e){if(!st||e.pointerId!==st.id)return;var dx=e.clientX-st.x,dy=e.clientY-st.y;if(!mv){if(Math.sqrt(dx*dx+dy*dy)<8)return;mv=true;try{a.setPointerCapture(st.id)}catch(x){}}P={x:(st.cx+dx)/innerWidth,y:(st.cy+dy)/innerHeight};put()});
+function end(){if(!st)return;st=null;if(mv){try{localStorage.setItem(PK,JSON.stringify(P))}catch(x){}setTimeout(function(){mv=false},0)}}
+a.addEventListener("pointerup",end);a.addEventListener("pointercancel",end);
+a.addEventListener("click",function(e){if(mv){e.preventDefault();e.stopImmediatePropagation()}},true);
+window.addEventListener("resize",put);
+a.addEventListener("click",function(e){var f=fs();
+if(emb){e.preventDefault();try{if(f)(document.exitFullscreen||document.webkitExitFullscreen).call(document)}catch(x){}
+try{parent.postMessage({type:"gallery-close-lab"},"*")}catch(x){}}
+else if(f){try{(document.exitFullscreen||document.webkitExitFullscreen).call(document)}catch(x){}}});
+place();put();}
+document.addEventListener("fullscreenchange",place);document.addEventListener("webkitfullscreenchange",place);
+if(document.body)add();else document.addEventListener("DOMContentLoaded",add);
+}catch(e){}})();</script>
+</body>
+</html>
